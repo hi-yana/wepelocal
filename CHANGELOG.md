@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## [WepeLocal 0.1.0-beta](https://github.com/hi-yana/wepelocal/releases/tag/v0.1.0-beta) (2026-12-30)
 
-### WepeLocal 0.1.0-beta
+- Download the Windows x64 ZIP and enable **Download missing packages** for your first site. WepeLocal can reuse verified packages offline.
 
 - Create local WordPress sites on Windows x64. Preview the `.localhost` address and site folder before installation.
 - Run multiple sites at once and start or stop each one independently. Open a site, its WordPress dashboard, or its files from the site list.

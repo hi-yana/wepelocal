@@ -4,7 +4,9 @@
 
 WepeLocal is a native Windows desktop app for building and testing WordPress sites. Create a site, open it in your browser, and work on themes or plugins without configuring a web server or database by hand.
 
-> **Release status:** `v0.1.0-beta` is in preparation. No public portable ZIP is available yet. The first release is pending third-party redistribution review, end-to-end package testing, and validation on a clean Windows installation.
+**[Download WepeLocal for Windows x64 (v0.1.0-beta, 8.54 MiB)](https://github.com/hi-yana/wepelocal/releases/download/v0.1.0-beta/WepeLocal-v0.1.0-beta-windows-x64-online.zip)** · [Release notes and checksums](https://github.com/hi-yana/wepelocal/releases/tag/v0.1.0-beta)
+
+First setup requires internet access. In **Add New Site**, select **Download missing packages**. Use test sites and keep backups during the beta.
 
 [Portable setup](#portable-setup) · [Site management](#site-management) · [Build from source](#build-from-source) · [Security](.github/SECURITY.md)
 
@@ -36,27 +38,27 @@ WepeLocal targets modest hardware, including an Intel Celeron N5100 with 4 GB of
 
 ## Portable setup
 
-These instructions apply to the Windows x64 beta package once it is available. Rust and Visual Studio are only for developers building from source.
+The Windows x64 beta runs from an extracted folder. Only developers building from source need Rust and Visual Studio.
 
 ### Download and launch
 
-1. Download `WepeLocal-v0.1.0-beta-windows-x64-portable.zip` and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/hi-yana/wepelocal/releases). The **Source code** archives do not contain the Windows application.
+1. Download `WepeLocal-v0.1.0-beta-windows-x64-online.zip` and [SHA256SUMS.txt](https://github.com/hi-yana/wepelocal/releases/download/v0.1.0-beta/SHA256SUMS.txt). The Rust dependency and source code archives are for developers.
 2. Open PowerShell in the download folder and check the ZIP's SHA-256 digest:
 
    ```powershell
-   Get-FileHash .\WepeLocal-v0.1.0-beta-windows-x64-portable.zip -Algorithm SHA256
+   Get-FileHash .\WepeLocal-v0.1.0-beta-windows-x64-online.zip -Algorithm SHA256
    ```
 
    Compare the result with `SHA256SUMS.txt`. If the values differ, do not run the package.
 3. Extract the entire `WepeLocal` folder to a private local directory. Keep the executables and `resources` folder together.
 4. Open `wepelocal.exe`.
 
-The packaging workflow bundles the WordPress stack and app-local Visual C++ runtime files for offline setup. First launch and site creation without a separate redistributable installation still need verification on clean Windows.
+This unsigned beta uses Windows `curl.exe` to download the WordPress stack. If Windows reports missing Visual C++ libraries, install the [official Microsoft x64 redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist). We have not yet tested on a clean Windows installation.
 
 ### Create your first site
 
 1. Select **Add New Site**. Enter a site name and review the suggested **Site Slug**.
-2. Leave **Download missing packages** unchecked for offline setup. If you built from source and have an empty package cache, enable it for the first installation.
+2. Enable **Download missing packages** for your first site. Once WepeLocal has cached all required packages, you can leave it unchecked to create more sites offline.
 3. Select **Continue**. Review the proposed URL and site folder, then enter your WordPress administrator username, password, and email address.
 4. Select **Create Site**. When the site is running, choose **Open Site** or **WP Admin**.
 

@@ -16,6 +16,13 @@ $utf8 = [Text.UTF8Encoding]::new($false, $true)
 $notice = '^(?:licen[cs]es?|unlicense|copying|copyright|notices?|ofl|credits|attributions?|third[-_. ]party(?:[-_. ]notices?)?|readme-redist-bins)(?:[-_. ][a-z0-9_-]+)*(?:\.txt|\.md|\.rst|\.spdx)?$'
 $work = Join-Path $stageDir.FullName ('.licenses-' + [guid]::NewGuid().ToString('N'))
 $index = [Collections.Generic.List[object]]::new()
+$supplements = Join-Path $root 'manifests\licenses'
+$rustNotices = Get-Content -Raw -LiteralPath (Join-Path $supplements 'rust.json') | ConvertFrom-Json
+
+function Add-Supplement([string]$Name) {
+    if ($Name -notmatch '^[a-z0-9][a-z0-9_.-]*\.txt$') { throw 'Invalid notice filename.' }
+    Save-Notice ([IO.File]::OpenRead((Join-Path $supplements $Name))) $Name
+}
 
 function Save-Notice([IO.Stream]$Stream, [string]$Name) {
     $buffer = [IO.MemoryStream]::new()
@@ -68,6 +75,13 @@ try {
         foreach ($source in ($sources | Sort-Object FullName -Unique)) {
             Save-Notice ([IO.File]::OpenRead($source.FullName)) $source.Name
         }
+        if (!$files.Count) {
+            $pin = $rustNotices.PSObject.Properties["$($crate.name)@$($crate.version)"]
+            if ($null -ne $pin) {
+                Add-Supplement $pin.Value.file
+                if ($pin.Value.file -eq 'lyon.txt') { Add-Supplement 'Apache-2.0.txt' }
+            }
+        }
         Add-Component 'rust' $crate.name $crate.version $crate.license $null
     }
     foreach ($artifact in $manifest.artifacts) {
@@ -95,11 +109,19 @@ try {
                         Save-Notice ($entry.Open()) $entry.FullName
                     }
                 } finally { $zip.Dispose() }
-            } else { $review = 'Verified non-ZIP; obtain upstream and bundled dependency notices manually' }
+            } elseif ($artifact.id -eq 'wp-cli') {
+                Add-Supplement "wp-cli-$($artifact.version).txt"
+                Add-Supplement "wp-cli-$($artifact.version)-dependencies.txt"
+                $review = 'Check PHAR inventory against the bundled notices.'
+            } elseif ($artifact.id -eq 'adminer') {
+                Add-Supplement "adminer-$($artifact.version).txt"
+                Add-Supplement 'Apache-2.0.txt'
+            } else { throw "Missing notice rules for $leaf" }
         } finally { $stream.Dispose() }
         Add-Component 'runtime' $artifact.id $artifact.version $artifact.license_id $review
     }
     [IO.File]::WriteAllText((Join-Path $work 'index.json'), (ConvertTo-Json -InputObject $index.ToArray() -Depth 6), $utf8)
+    Copy-Item -LiteralPath (Join-Path $supplements 'rust.json') -Destination $work
     Copy-Item -LiteralPath (Join-Path $root 'THIRD-PARTY-NOTICES.md') -Destination $work
     [IO.Directory]::Move($work, $destination)
     Write-Output "Collected notices for $($index.Count) components. Review index.json before distribution."

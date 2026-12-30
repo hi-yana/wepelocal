@@ -10,33 +10,39 @@ concurrency:
   cancel-in-progress: false
 jobs:
   package:
+    if: >-
+      github.repository == 'hi-yana/wepelocal' &&
+      github.event.repository.visibility == 'public' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'push' && github.ref_type == 'tag' &&
+        vars.RELEASE_CLEARANCE == 'approved' &&
+        vars.ARTIFACT_STORAGE_CLEARED_FOR == github.ref_name))
     runs-on: windows-2022
     timeout-minutes: 100
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git/db
-          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+
       - name: Build, package and test the extracted ZIP
         shell: pwsh
         run: |
           . ./scripts/enter-build-shell.ps1
           ./scripts/package-windows.ps1
-          $zip = Get-Item dist/*-portable.zip
-          ./scripts/test-package.ps1 -Zip $zip.FullName
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+          $zip = @(Get-ChildItem -File dist/*-portable.zip)
+          if ($zip.Count -ne 1) { throw 'Expected exactly one portable ZIP.' }
+          ./scripts/test-package.ps1 -Zip ($zip[0].FullName)
+          if ($LASTEXITCODE) { throw 'Package validation failed.' }
+      - name: Upload only a cleared release candidate
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: windows-x64-portable
           path: |
             dist/*-portable.zip
             dist/SHA256SUMS.txt
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1
           compression-level: 0
   draft:
     if: github.event_name == 'push' && github.ref_type == 'tag' && vars.RELEASE_CLEARANCE == 'approved'
@@ -59,6 +65,10 @@ jobs:
         run: |
           if (!(Test-Path LICENSE -PathType Leaf)) { throw 'Project license missing.' }
           $tag = $env:GITHUB_REF_NAME
+          if ($tag -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+(-beta)?$') { throw 'Invalid version tag.' }
+          $asset = "WepeLocal-$tag-windows-x64-portable.zip"
+          $hash = (Get-FileHash -LiteralPath "dist/$asset" -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ((Get-Content -Raw dist/SHA256SUMS.txt).Trim() -cne "$hash  $asset") { throw 'Release asset mismatch.' }
           $title = "WepeLocal $tag"
           if ($tag -eq 'v0.1.0-beta') { $title += ' — First Public Beta' }
           $flags = @('--draft','--verify-tag')

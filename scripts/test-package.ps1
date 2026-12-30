@@ -170,6 +170,11 @@ function Test-Desktop {
 }
 
 $archivePath = (Get-Item -LiteralPath $Zip -Force).FullName
+$checksums = Join-Path ([IO.Path]::GetDirectoryName($archivePath)) 'SHA256SUMS.txt'
+$digest = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
+if ((Get-Content -LiteralPath $checksums -Raw).Trim() -cne "$digest  $([IO.Path]::GetFileName($archivePath))") {
+    throw 'The ZIP does not match SHA256SUMS.txt.'
+}
 $manifest = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '..\manifests\runtime-manifest.json') | ConvertFrom-Json
 $root = New-PrivateRoot
 $supervisor = $null
@@ -184,6 +189,16 @@ try {
     Expand-Package $archivePath $root
     foreach ($exe in 'wepelocal.exe','wepelocal-cli.exe','wepelocal-supervisor.exe') {
         if (![IO.File]::Exists((Join-Path $package $exe))) { throw "Missing $exe." }
+    }
+    foreach ($file in 'LICENSE','THIRD-PARTY-NOTICES.txt','licenses\index.json','resources\runtime-manifest.json','README.txt') {
+        if ((Get-Item -LiteralPath (Join-Path $package $file)).Length -eq 0) { throw "Empty required file: $file" }
+    }
+    foreach ($file in 'LICENSE','manifests\runtime-manifest.json') {
+        $bundled = if ($file -eq 'LICENSE') { 'LICENSE' } else { 'resources\runtime-manifest.json' }
+        $original = Join-Path (Split-Path -Parent $PSScriptRoot) $file
+        if ((Get-FileHash -LiteralPath $original).Hash -ne (Get-FileHash -LiteralPath (Join-Path $package $bundled)).Hash) {
+            throw "Package does not match checkout: $file"
+        }
     }
     foreach ($artifact in $manifest.artifacts) {
         $file = [IO.Path]::GetFileName(([uri]$artifact.url).AbsolutePath)

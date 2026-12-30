@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][string]$Runtime)
+param([Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][string]$Runtime, [switch]$SystemCrt)
 $ErrorActionPreference = 'Stop'
 $dump = (Get-Command dumpbin.exe -CommandType Application).Source
 $images = @(Get-ChildItem -LiteralPath $Package -File | Where-Object Extension -In '.exe','.dll')
@@ -26,7 +26,10 @@ foreach ($image in $images) {
         [void]$imports.Add($dep)
         if ($dep -match '^(api|ext)-ms-win-') { continue }
         if ($paths | Where-Object { [IO.File]::Exists((Join-Path $_ $dep)) }) { continue }
-        if ($dep -notmatch '^(msvcp\d|vcruntime|concrt|vcomp|vccorlib)' -and [IO.File]::Exists((Join-Path ([Environment]::SystemDirectory) $dep))) { continue }
+        if ([IO.File]::Exists((Join-Path ([Environment]::SystemDirectory) $dep))) {
+            if ($dep -notmatch '^(msvcp\d|vcruntime|concrt|vcomp|vccorlib)') { continue }
+            if ($SystemCrt -and $dep -match '^(msvcp140|vcruntime140|concrt140)(_[a-z0-9_]+)?\.dll$') { continue }
+        }
         if (!$firebirdRequired -and $dep -eq 'fbclient.dll' -and
             $image.FullName -eq (Join-Path $php 'ext\php_pdo_firebird.dll')) {
             Write-Warning 'Optional PHP Firebird driver lacks fbclient.dll. WepeLocal does not enable this driver.'

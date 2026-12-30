@@ -9,7 +9,7 @@ Use the matching source checkout for manifests/runtime-manifest.json. This runs
 native executables from the ZIP; it does not authenticate the ZIP itself.
 #>
 [CmdletBinding()]
-param([Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$Zip)
+param([Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$Zip, [switch]$OnlineSetup)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -179,7 +179,7 @@ $manifest = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '..\manifests
 $root = New-PrivateRoot
 $supervisor = $null
 try {
-    Write-Host 'Extracting package and verifying offline artifacts...'
+    Write-Host 'Extracting package and verifying its contents...'
     $package = Join-Path $root 'WepeLocal'
     $data = Join-Path $root 'data'
     $scratch = Join-Path $root 'tmp'
@@ -200,19 +200,30 @@ try {
             throw "Package does not match checkout: $file"
         }
     }
-    $appCrt = Join-Path $package 'vcruntime140.dll'
-    $runtimeCrt = Join-Path $package 'resources\crt\vcruntime140.dll'
-    if ((Get-FileHash -LiteralPath $appCrt).Hash -ne (Get-FileHash -LiteralPath $runtimeCrt).Hash -or
-        (Get-AuthenticodeSignature -LiteralPath $appCrt).Status -ne 'Valid') {
-        throw 'Invalid app-local Visual C++ runtime.'
-    }
-    foreach ($artifact in $manifest.artifacts) {
-        $file = [IO.Path]::GetFileName(([uri]$artifact.url).AbsolutePath)
-        $source = Join-Path $package "resources\packages\$file"
-        $null = Invoke-Cli "verify-runtime $($artifact.id) `"$source`""
-    }
+    if ($OnlineSetup) {
+        if ((Test-Path (Join-Path $package 'resources\packages')) -or
+            (Test-Path (Join-Path $package 'resources\crt')) -or
+            (Get-ChildItem -LiteralPath $package -Recurse -File -Filter '*.dll')) {
+            throw 'Unexpected bundled runtime in online setup ZIP.'
+        }
+        $null = Invoke-Cli 'fetch-runtime wp-cli' 360
+        $null = Invoke-Cli 'install-runtime adminer' 360
+    } else {
+        $appCrt = Join-Path $package 'vcruntime140.dll'
+        $runtimeCrt = Join-Path $package 'resources\crt\vcruntime140.dll'
+        if ((Get-FileHash -LiteralPath $appCrt).Hash -ne (Get-FileHash -LiteralPath $runtimeCrt).Hash -or
+            (Get-AuthenticodeSignature -LiteralPath $appCrt).Status -ne 'Valid') {
+            throw 'Invalid app-local Visual C++ runtime.'
+        }
+        foreach ($artifact in $manifest.artifacts) {
+            $file = [IO.Path]::GetFileName(([uri]$artifact.url).AbsolutePath)
+            $source = Join-Path $package "resources\packages\$file"
+            $null = Invoke-Cli "verify-runtime $($artifact.id) `"$source`""
+        }
 
-    $probe = Join-Path $package ('resources\packages\' + [IO.Path]::GetFileName(([uri]($manifest.artifacts | Where-Object id -eq 'wp-cli').url).AbsolutePath))
+    }
+    $probeDir = if ($OnlineSetup) { $cache } else { Join-Path $package 'resources\packages' }
+    $probe = Join-Path $probeDir ([IO.Path]::GetFileName(([uri]($manifest.artifacts | Where-Object id -eq 'wp-cli').url).AbsolutePath))
     $stream = [IO.File]::Open($probe, 'Open', 'ReadWrite', 'None')
     try {
         $first = $stream.ReadByte()
@@ -229,7 +240,7 @@ try {
     $stream = [IO.File]::OpenWrite($probe)
     try { $stream.WriteByte($first) } finally { $stream.Dispose() }
     $null = Invoke-Cli 'fetch-runtime wp-cli' 15
-    if (Get-ChildItem -LiteralPath $cache -File) { throw 'Unexpected runtime download.' }
+    if (!$OnlineSetup -and (Get-ChildItem -LiteralPath $cache -File)) { throw 'Unexpected runtime download.' }
     Write-Host 'Starting the packaged supervisor from a path with spaces and Unicode...'
     $moved = Join-Path $root ('Moved ' + [char]0x65E5 + [char]0x672C + ' WepeLocal')
     [IO.Directory]::Move($package, $moved)
@@ -247,8 +258,9 @@ try {
 
     $slugs = 'smoke-one','smoke-two'
     foreach ($slug in $slugs) {
-        Write-Host "Creating $slug offline..."
-        $null = Invoke-Cli "create $slug --user smokeadmin --email smoke@example.test" 1200 -Create
+        $download = if ($OnlineSetup -and $slug -eq 'smoke-one') { ' --download' } else { '' }
+        Write-Host "Creating $slug (downloads enabled: $([bool]$download))..."
+        $null = Invoke-Cli "create $slug --user smokeadmin --email smoke@example.test$download" 1200 -Create
     }
     foreach ($slug in $slugs) {
         Write-Host "Checking $slug, WP Admin and login..."
@@ -264,7 +276,7 @@ try {
     if (!$supervisor.WaitForExit(60000) -or $supervisor.ExitCode -ne 0) { throw 'Supervisor did not stop before relocation.' }
     $supervisor.Dispose()
     $supervisor = $null
-    & "$PSScriptRoot\audit-dll.ps1" -Package $package -Runtime (Join-Path $data 'runtime')
+    & "$PSScriptRoot\audit-dll.ps1" -Package $package -Runtime (Join-Path $data 'runtime') -SystemCrt:$OnlineSetup
     $second = Join-Path $root 'Relocated WepeLocal'
     [IO.Directory]::Move($package, $second)
     $package = $second
@@ -295,4 +307,4 @@ try {
     }
     [IO.Directory]::Delete($root, $true)
 }
-Write-Host 'PASS: offline package smoke test.'
+Write-Host 'PASS: Windows package smoke test.'

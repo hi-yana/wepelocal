@@ -1,6 +1,6 @@
 #requires -Version 5.1
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$Stage)
+param([Parameter(Mandatory)][string]$Stage, [switch]$OnlineSetup)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -83,6 +83,34 @@ try {
             }
         }
         Add-Component 'rust' $crate.name $crate.version $crate.license $null
+    }
+    if ($OnlineSetup) {
+        if ($index.Count -eq 0 -or ($index | Where-Object { $_.review })) { throw 'Incomplete Rust notices.' }
+        $checksums = @{}
+        foreach ($line in (Get-Content -LiteralPath (Join-Path $root 'Cargo.lock'))) {
+            if ($line -eq '[[package]]') { $name = $null; $ver = $null }
+            elseif ($line -match '^name = "([^"]+)"$') { $name = $Matches[1] }
+            elseif ($line -match '^version = "([^"]+)"$') { $ver = $Matches[1] }
+            elseif ($line -match '^checksum = "([a-f0-9]{64})"$') { $checksums["$name-$ver"] = $Matches[1] }
+        }
+        $version = ($metadata.packages | Where-Object name -eq 'wepelocal-desktop').version
+        $sources = Join-Path $root "dist\WepeLocal-v$version-rust-sources.zip"
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $archive = [IO.Compression.ZipFile]::Open($sources, [IO.Compression.ZipArchiveMode]::Create)
+        try {
+            foreach ($crate in $metadata.packages) {
+                if ($metadata.workspace_members -contains $crate.id) { continue }
+                $directory = Get-Item -LiteralPath (Split-Path -Parent $crate.manifest_path)
+                $registry = $directory.Parent.Parent.Parent.FullName
+                $key = "$($crate.name)-$($crate.version)"
+                $file = Join-Path $registry "cache\$($directory.Parent.Name)\$key.crate"
+                if (!$checksums[$key] -or (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $checksums[$key]) {
+                    throw "Source verification failed: $key"
+                }
+                $null = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $file, [IO.Path]::GetFileName($file), [IO.Compression.CompressionLevel]::NoCompression)
+            }
+        } finally { $archive.Dispose() }
+        $manifest.artifacts = @()
     }
     foreach ($artifact in $manifest.artifacts) {
         $files = [Collections.Generic.List[object]]::new()

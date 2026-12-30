@@ -1,19 +1,21 @@
-Create local WordPress sites on Windows x64 and run them side by side. Each site has a `.localhost` address, its own database and a separate database account. Open WordPress admin or use Adminer to inspect a site's database.
+## Download for Windows x64
 
-## Installation
+Choose **WepeLocal-v0.1.0-beta-windows-x64-online.zip** under Assets. The other ZIPs contain source code, not the application.
 
-Use a standard Windows account, a private local folder and a browser. Download the portable ZIP and `SHA256SUMS.txt`. Compare the ZIP's SHA-256 with the published value, extract the entire folder and launch `wepelocal.exe`. Choose **Add New Site** to set up WordPress from the bundled packages.
+1. Compare the ZIP's SHA-256 with `SHA256SUMS.txt` and extract the entire folder to a private local directory.
+2. Run `wepelocal.exe`. Select **Add New Site**, name your site and enable **Download missing packages**.
+3. Choose **Continue**, review the address and enter the WordPress administrator details. Select **Create Site**, then **WP Admin**.
 
-## Limitations
+The first setup downloads and verifies Apache, PHP, MariaDB, WordPress and WP-CLI. Once cached, these packages can be reused offline. For database access, choose **Tools → Install Adminer**. Sites run locally and can be started and stopped independently.
 
-- Sites are local to this computer. Each running site starts its own Apache process tree. The sites share MariaDB.
-- Moving the application does not move your sites. Back up site files and export databases before changing computers.
-- Test on a disposable site before using the beta for project work. The 4 GB RAM target is not a guaranteed memory budget.
+## Beta requirements and limitations
 
-Report reproducible bugs in [Issues](https://github.com/hi-yana/wepelocal/issues). Remove private data from reports. For vulnerabilities, follow the repository's security policy.
+- Use Windows x64 with the built-in `curl.exe`, an internet connection for first setup and a browser. If Visual C++ runtime libraries are missing, use the [official Microsoft x64 redistributable](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist). Never download individual DLLs.
+- This is an unsigned beta. Compatibility with clean Windows installations is not yet confirmed. Use disposable sites and keep backups. Files and databases stay in `%LOCALAPPDATA%\WepeLocal` when moving the app.
+- [User guide](https://github.com/hi-yana/wepelocal/tree/main/docs) · [Report a bug](https://github.com/hi-yana/wepelocal/issues). Remove private information before posting.
 
-## Licensing
+## Source and licensing
 
-WepeLocal is licensed under the GNU General Public License, version 3 only (GPL-3.0-only). See `LICENSE` for the terms. The package includes a third-party license inventory under `licenses/`.
+WepeLocal is licensed under GPL-3.0-only. The source archives for this tag contain the application and build scripts. The `rust-sources.zip` asset contains the matching Rust dependency sources in `.crate` format. Runtime downloads come directly from their respective distributors and retain their own terms.
 
 Created by [Yana Vix](https://yanavix.com/).

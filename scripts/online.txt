@@ -1,0 +1,19 @@
+WepeLocal for Windows x64 | Public beta
+
+Extract the entire ZIP into a private folder. Run wepelocal.exe.
+Choose Add New Site, enable Download missing packages and select Continue.
+Review the address and enter your WordPress administrator details.
+Select Create Site. Use WP Admin to sign in.
+
+First setup needs internet access and Windows curl. If Windows reports
+missing Visual C++ libraries, use Microsoft's current x64 redistributable:
+https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist
+Do not download individual DLLs. Clean Windows testing is pending.
+
+Use test sites and back up your files and databases. Data stays under
+%LOCALAPPDATA%\WepeLocal when you move or replace the application folder.
+
+WepeLocal is licensed under GPL-3.0-only. See LICENSE and licenses/.
+Matching source and dependency archives are available with this release:
+https://github.com/hi-yana/wepelocal/releases
+Created by Yana Vix | https://yanavix.com

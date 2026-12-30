@@ -31,6 +31,7 @@ try {
         if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '(^|, )O=Microsoft Corporation(,|$)') { throw "Invalid Microsoft signature: $dll" }
         "$dll.dll:$((Get-FileHash -LiteralPath $path).Hash)"
     }
+    Copy-Item -LiteralPath (Join-Path $crt 'vcruntime140.dll') -Destination $stage
     $env:WEPELOCAL_CRT_PINS = $pins -join ';'
     cargo build --workspace --release --locked
     if ($LASTEXITCODE) { throw 'Release build failed.' }

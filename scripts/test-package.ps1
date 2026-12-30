@@ -200,6 +200,12 @@ try {
             throw "Package does not match checkout: $file"
         }
     }
+    $appCrt = Join-Path $package 'vcruntime140.dll'
+    $runtimeCrt = Join-Path $package 'resources\crt\vcruntime140.dll'
+    if ((Get-FileHash -LiteralPath $appCrt).Hash -ne (Get-FileHash -LiteralPath $runtimeCrt).Hash -or
+        (Get-AuthenticodeSignature -LiteralPath $appCrt).Status -ne 'Valid') {
+        throw 'Invalid app-local Visual C++ runtime.'
+    }
     foreach ($artifact in $manifest.artifacts) {
         $file = [IO.Path]::GetFileName(([uri]$artifact.url).AbsolutePath)
         $source = Join-Path $package "resources\packages\$file"

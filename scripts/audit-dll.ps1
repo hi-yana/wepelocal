@@ -2,11 +2,13 @@
 param([Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][string]$Runtime)
 $ErrorActionPreference = 'Stop'
 $dump = (Get-Command dumpbin.exe -CommandType Application).Source
-$images = @(Get-ChildItem -LiteralPath $Package -File -Filter '*.exe')
+$images = @(Get-ChildItem -LiteralPath $Package -File | Where-Object Extension -In '.exe','.dll')
 $images += Get-ChildItem -LiteralPath $Runtime -Recurse -File | Where-Object Extension -In '.exe','.dll','.so'
 $php = (Get-ChildItem -LiteralPath (Join-Path $Runtime 'php') -Directory -ErrorAction Stop).FullName
 $apache = Join-Path (Get-ChildItem -LiteralPath (Join-Path $Runtime 'apache') -Directory).FullName 'bin'
 $maria = Join-Path (Get-ChildItem -LiteralPath (Join-Path $Runtime 'mariadb') -Directory).FullName 'bin'
+$configSource = Join-Path $PSScriptRoot '..\crates\wepelocal-supervisor\src'
+$firebirdRequired = Select-String -LiteralPath (Join-Path $configSource 'apache.rs'),(Join-Path $configSource 'wordpress.rs') -Pattern 'firebird' -Quiet
 $missing = [Collections.Generic.HashSet[string]]::new()
 $imports = [Collections.Generic.HashSet[string]]::new()
 foreach ($image in $images) {
@@ -25,6 +27,11 @@ foreach ($image in $images) {
         if ($dep -match '^(api|ext)-ms-win-') { continue }
         if ($paths | Where-Object { [IO.File]::Exists((Join-Path $_ $dep)) }) { continue }
         if ($dep -notmatch '^(msvcp\d|vcruntime|concrt|vcomp|vccorlib)' -and [IO.File]::Exists((Join-Path ([Environment]::SystemDirectory) $dep))) { continue }
+        if (!$firebirdRequired -and $dep -eq 'fbclient.dll' -and
+            $image.FullName -eq (Join-Path $php 'ext\php_pdo_firebird.dll')) {
+            Write-Warning 'Optional PHP Firebird driver lacks fbclient.dll. WepeLocal does not enable this driver.'
+            continue
+        }
         [void]$missing.Add("$($image.Name): $dep")
     }
 }

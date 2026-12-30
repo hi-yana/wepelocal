@@ -8,6 +8,7 @@ version = "0.1.0-beta"
 edition = "2024"
 rust-version = "1.101"
 publish = false
+license = "GPL-3.0-only"
 
 [workspace.dependencies]
 wepelocal-core = { path = "crates/wepelocal-core" }

@@ -38,7 +38,7 @@ Select **Tools → Close Adminer**, then [reopen Adminer](DATABASE.md#sign-in-to
 
 ## Report a bug
 
-[GitHub Issues](https://github.com/hi-yana/wepelocal/issues) requires access to the private repository. Include your Windows version, the WepeLocal version from **Settings → About**, steps to reproduce, and what you expected and saw.
+Report bugs on [GitHub Issues](https://github.com/hi-yana/wepelocal/issues). Reports are public. Include your Windows version, the WepeLocal version from **Settings → About**, steps to reproduce, and what you expected and saw.
 
 Remove private paths and credentials from error messages and screenshots. Don’t attach `wp-config.php`, database exports, site archives, or raw logs.
 

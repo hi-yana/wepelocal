@@ -4,9 +4,9 @@
 
 WepeLocal is a native Windows desktop app for building and testing WordPress sites. Create a site, open it in your browser, and work on themes or plugins without configuring a web server or database by hand.
 
-> **Release status:** `v0.1.0-beta` is in preparation. No public portable ZIP is available yet. The first release is pending license review, end-to-end package testing, and validation on a clean Windows installation.
+> **Release status:** `v0.1.0-beta` is in preparation. No public portable ZIP is available yet. The first release is pending third-party redistribution review, end-to-end package testing, and validation on a clean Windows installation.
 
-[Portable setup](#portable-setup) · [Site management](#site-management) · [Build from source](#build-from-source) · [Security](SECURITY.md)
+[Portable setup](#portable-setup) · [Site management](#site-management) · [Build from source](#build-from-source) · [Security](.github/SECURITY.md)
 
 ## What you can do
 
@@ -20,7 +20,7 @@ WepeLocal runs directly on Windows without Docker, WSL, virtual machines, Electr
 
 ## Documentation
 
-The [WepeLocal user guide](docs/README.md) covers installation, site management, database access, settings, and troubleshooting. In the desktop app, select **Support → Read the Docs** to open the guides on GitHub. While the repository is private, you need repository access to view the guides or report a bug.
+The [WepeLocal user guide](docs/README.md) covers installation, site management, database access, settings, and troubleshooting. In the desktop app, select **Support → Read the Docs** to open the guides on GitHub.
 
 ## System requirements
 
@@ -120,21 +120,16 @@ cargo test -p wepelocal-supervisor --locked offline_job_fails_on_empty_cache_and
 
 Use an isolated data root for integration tests. Live runtime tests require matching fixtures and are ignored by default. See the [changelog](CHANGELOG.md) for project history.
 
-### Windows packaging
-
-The [release workflow](.github/workflows/release.yml) builds the locked workspace on a Windows runner, verifies the runtime downloads, collects license notices, and runs a [smoke test](scripts/test-package.ps1) against the extracted ZIP. A successful run produces a portable ZIP and `SHA256SUMS.txt` in the `windows-x64-portable` artifact.
-
-Manual runs do not create a release. A matching version tag can create an unpublished draft only with an approved project license in `LICENSE` and `RELEASE_CLEARANCE` set to `approved`. Maintainers must verify that runner time, cache, and artifact storage will incur no charges before triggering a workflow.
 
 ## Contributing and security
 
-For bugs, include your Windows version, WepeLocal version, and steps to reproduce the problem on a disposable site. For feature requests, describe the WordPress task you want to accomplish. See the [contribution guidelines](CONTRIBUTING.md) before submitting changes.
+For bugs, include your Windows version, WepeLocal version, and steps to reproduce the problem on a disposable site. For feature requests, describe the WordPress task you want to accomplish. See the [contribution guidelines](.github/CONTRIBUTING.md) before submitting changes.
 
-Report vulnerabilities privately following the [security policy](SECURITY.md). Never include credentials, database dumps, or private site files in an issue.
+Report vulnerabilities privately following the [security policy](.github/SECURITY.md). Never include credentials, database dumps, or private site files in an issue.
 
 ## License
 
-WepeLocal is intended for an open-source release. The project has not yet adopted a license. Third-party components retain their own licenses. See [Third-party notices](THIRD-PARTY-NOTICES.md) for redistribution requirements and outstanding reviews.
+WepeLocal is free and open-source software licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). Third-party components retain their own licenses. See [Third-party notices](THIRD-PARTY-NOTICES.md) for redistribution requirements and outstanding reviews.
 
 ---
 

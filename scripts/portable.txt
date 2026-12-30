@@ -1,5 +1,7 @@
 WepeLocal for Windows x64
-Internal test package. Redistribution has not been cleared.
+WepeLocal is licensed under GNU GPL version 3 only. See LICENSE.
+Third-party components have separate terms. See THIRD-PARTY-NOTICES.txt.
+Internal test package. Third-party redistribution review is pending.
 
 Extract the entire WepeLocal folder into a private local directory. Keep the
 executables and resources together. Open wepelocal.exe and choose Add New Site.

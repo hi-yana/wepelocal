@@ -14,6 +14,6 @@ Report reproducible bugs in [Issues](https://github.com/hi-yana/wepelocal/issues
 
 ## Licensing
 
-The project license is pending approval. Do not distribute this draft. The package includes a third-party license inventory under `licenses/`.
+WepeLocal is licensed under the GNU General Public License, version 3 only (GPL-3.0-only). See `LICENSE` for the terms. The package includes a third-party license inventory under `licenses/`.
 
 Created by [Yana Vix](https://yanavix.com/).

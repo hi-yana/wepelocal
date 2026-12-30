@@ -59,7 +59,7 @@ try {
     }
     & "$PSScriptRoot\collect-licenses.ps1" -Stage $stage
     Copy-Item -LiteralPath 'THIRD-PARTY-NOTICES.md' -Destination (Join-Path $stage 'THIRD-PARTY-NOTICES.txt')
-    if (Test-Path -LiteralPath LICENSE -PathType Leaf) { Copy-Item -LiteralPath LICENSE -Destination $stage }
+    Copy-Item -LiteralPath LICENSE -Destination $stage
     Copy-Item -LiteralPath "$PSScriptRoot\portable.txt" -Destination (Join-Path $stage 'README.txt')
     $candidate = Join-Path $work $name
     [IO.Compression.ZipFile]::CreateFromDirectory($stage,$candidate,[IO.Compression.CompressionLevel]::Optimal,$true)

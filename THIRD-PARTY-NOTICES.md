@@ -4,9 +4,11 @@ For a fresh staging folder containing all six pinned downloads in `resources/pac
 
 Ship `licenses/` intact. Its `index.json` maps components to numbered text files. The Windows Cargo graph includes build-time and potentially unused dependencies. ZIP filename matching can miss embedded notices. Review every flagged entry and reconcile the inventory with the actual distribution. License identifiers alone do not grant clearance.
 
-## Release blockers
+## WepeLocal and Slint
 
-- **WepeLocal and Slint 1.19.1:** Adopt a project license and document the Slint license chosen. For `LicenseRef-Slint-Royalty-free-2.0`, follow section 2: show `AboutSlint` in a top-level-accessible About screen (or splash if absent), or display the official badge prominently on a public page, preferably the download page. This file alone is insufficient. Alternatively satisfy GPL-3.0-only for the combined application, or secure applicable Slint Software 3.0 rights.
+WepeLocal uses Slint 1.19.1 under its `GPL-3.0-only` option. WepeLocal itself is licensed under GNU GPL version 3 only. Include the license text and applicable notices with each distribution. For binary releases, provide the complete corresponding source for that build, including the required dependency sources and build scripts, in accordance with GPLv3 section 6. The project license does not relicense separately distributed runtime components.
+
+## Release blockers
 - **Microsoft CRT:** The MariaDB ZIP includes `msvcp140*` and `vcruntime140*` DLLs. Verify redistribution rights for these and any other Microsoft files against the applicable Visual Studio terms and REDIST list. If unresolved, withhold the affected bundle. Direct users to Microsoft's official x64 redistributable for prerequisites; do not copy system DLLs.
 - **MariaDB 11.4.14 (GPL-2.0-only) and WordPress 7.2 (GPL-2.0-or-later):** Preserve notices and license texts. For binary distribution provide complete corresponding source, including applicable patches and build scripts, or another compliant source arrangement under the chosen GPL version. An upstream URL alone is not a source plan. Verify bundled plugins, themes, fonts and libraries separately. Keep independent programs separate; review any linking across GPLv2-only and GPLv3-only boundaries.
 - **Apache HTTP Server 2.4.72 (Apache-2.0) and PHP 8.4.29 (PHP-3.01):** Preserve Apache LICENSE and NOTICE, PHP terms and redistribution notes. Check Apache Lounge and bundled library terms. Include the PHP acknowledgment: “This product includes PHP software, freely available from <http://www.php.net/software/>”.

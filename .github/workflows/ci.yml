@@ -1,0 +1,35 @@
+name: Windows CI
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git/db
+          key: cargo-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - name: Validate locked workspace
+        shell: pwsh
+        run: |
+          . ./scripts/enter-build-shell.ps1
+          cargo fmt --all -- --check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo clippy --workspace --locked --all-targets
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test --locked -p wepelocal-core
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test --locked -p wepelocal-supervisor offline_job_fails_on_empty_cache_and_retains_its_result
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo build --workspace --locked

@@ -1,0 +1,14 @@
+WepeLocal for Windows x64
+Internal test package. Redistribution has not been cleared.
+
+Extract the entire WepeLocal folder into a private local directory. Keep the
+executables and resources together. Open wepelocal.exe and choose Add New Site.
+Leave package downloads off to test offline setup.
+
+Stop all sites and close the app before moving this folder. Sites, databases
+and settings stay in %LOCALAPPDATA%\WepeLocal under the same Windows account.
+Back up site files and export databases separately. Do not move raw database
+files to another computer.
+
+Created by Yana Vix
+https://yanavix.com

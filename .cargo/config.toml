@@ -1,0 +1,4 @@
+[build]
+jobs = 1
+target = "x86_64-pc-windows-msvc"
+target-dir = "spikes/slint-native/target"

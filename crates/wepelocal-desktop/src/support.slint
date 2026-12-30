@@ -1,0 +1,78 @@
+import { Tokens, Heading, Section, Note, Panel, SecondaryButton, PageScroll } from "ui.slint";
+
+struct Resource {
+    title: string,
+    detail: string,
+    label: string,
+    glyph: image,
+    action: string,
+}
+
+component ResourceCard inherits Panel {
+    in property <Resource> item;
+    in property <bool> enabled;
+    callback open(string);
+    VerticalLayout {
+        padding: Tokens.lg;
+        spacing: Tokens.md;
+        HorizontalLayout {
+            alignment: start;
+            spacing: Tokens.sm;
+            Image {
+                width: Tokens.inset; height: Tokens.inset;
+                source: root.item.glyph; colorize: Tokens.active;
+                image-fit: contain; accessible-role: none;
+            }
+            Section { text: root.item.title; }
+        }
+        Note { text: root.item.detail; vertical-alignment: top; vertical-stretch: 1; }
+        HorizontalLayout {
+            alignment: start;
+            SecondaryButton {
+                text: root.item.label;
+                enabled: root.enabled;
+                primary: root.item.action == "docs";
+                clicked => { root.open(root.item.action); }
+            }
+        }
+    }
+}
+
+export component SupportPage inherits PageScroll {
+    callback open(string);
+    private property <[Resource]> resources: [
+        { title: "Documentation", detail: "Learn how to set up and manage your local WordPress websites.", label: "Read the Docs", glyph: @image-url("book-open.svg"), action: "docs" },
+        { title: "Report a Bug", detail: "Found an issue? Help us improve WepeLocal.", label: "Report a Bug", glyph: @image-url("bug.svg"), action: "issues" },
+        { title: "Support WepeLocal", detail: "Help keep WepeLocal free and open source.", label: "Donate", glyph: @image-url("heart.svg"), action: "donate" },
+    ];
+    content := VerticalLayout {
+        width: min(parent.width - Tokens.lg, 960px);
+        alignment: start; spacing: Tokens.lg;
+        VerticalLayout {
+            spacing: Tokens.xs;
+            Heading { text: "Support"; }
+            Note { text: "Find help or get in touch."; }
+        }
+        if content.width >= 708px: HorizontalLayout {
+            spacing: Tokens.md;
+            for entry in root.resources: ResourceCard {
+                width: (content.width - 2 * Tokens.md) / 3;
+                min-height: 156px;
+                item: entry; enabled: root.enabled;
+                open(action) => { root.open(action); }
+            }
+        }
+        if content.width < 708px: VerticalLayout {
+            spacing: Tokens.md;
+            for entry in root.resources: ResourceCard {
+                item: entry; enabled: root.enabled;
+                open(action) => { root.open(action); }
+            }
+        }
+        VerticalLayout {
+            spacing: Tokens.xs;
+            Note { text: "GitHub links require repository access. The guides are not yet published."; }
+            Note { text: "Donations are optional. All WepeLocal features are free."; }
+        }
+    }
+}

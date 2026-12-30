@@ -1,0 +1,294 @@
+import { Palette, ScrollView } from "std-widgets.slint";
+
+export global Tokens {
+    out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
+    out property <color> canvas: dark ? #101418 : #f8fafc;
+    out property <color> surface: dark ? #181d23 : #fff;
+    out property <color> rail: dark ? #14191e : #fff;
+    out property <color> text: dark ? #f1f5f9 : #101828;
+    out property <color> muted: dark ? #94a3b8 : #667085;
+    out property <color> rule: dark ? #29323c : #e2e8f0;
+    out property <color> edge: dark ? #485568 : #cbd5e1;
+    out property <color> hover: dark ? #26313d : #eef2f6;
+    out property <color> pressed: dark ? #334153 : #dce5ec;
+    out property <color> selected: dark ? #123639 : #e5f7f6;
+    out property <color> brand: #0db8b6;
+    out property <color> primary: #087f7e;
+    out property <color> primary-hover: #066f6e;
+    out property <color> primary-down: #055b5a;
+    out property <color> active: dark ? #6de3df : #076f6e;
+    out property <color> focus: dark ? #82e4df : #005553;
+    out property <color> success: #16a34a;
+    out property <color> positive: dark ? #86efac : #146534;
+    out property <color> positive-bg: dark ? #173727 : #e7f7eb;
+    out property <color> warning: dark ? #ffcf86 : #79500c;
+    out property <color> danger: dark ? #fda4af : #b91c1c;
+    out property <color> danger-fill: #dc2626;
+    out property <color> danger-hover: #b91c1c;
+    out property <color> danger-down: #991b1b;
+    out property <color> white: #fff;
+    out property <length> caption: 11px;
+    out property <length> small: 12px;
+    out property <length> body: 13px;
+    out property <length> site: 14px;
+    out property <length> section: 15px;
+    out property <length> heading: 22px;
+    out property <length> xs: 4px;
+    out property <length> sm: 8px;
+    out property <length> md: 12px;
+    out property <length> lg: 16px;
+    out property <length> xl: 24px;
+    out property <length> inset: 20px;
+    out property <length> pad: 10px;
+    out property <length> icon: 16px;
+    out property <length> control: 34px;
+    out property <length> input: 36px;
+    out property <length> menu: 32px;
+    out property <length> radius: 6px;
+    out property <length> card: 8px;
+    out property <length> modal: 10px;
+    out property <length> form: 468px;
+}
+
+export component Copy inherits Text {
+    font-size: Tokens.body;
+    color: Tokens.text;
+    vertical-alignment: center;
+    overflow: elide;
+}
+export component Note inherits Copy {
+    font-size: Tokens.small;
+    color: Tokens.muted;
+    wrap: word-wrap;
+    overflow: clip;
+}
+export component Heading inherits Copy {
+    font-size: Tokens.heading;
+    font-weight: 600;
+}
+export component Section inherits Copy {
+    font-size: Tokens.section;
+    font-weight: 600;
+}
+export component Rule inherits Rectangle {
+    height: 1px;
+    background: Tokens.rule;
+}
+export component Panel inherits Rectangle {
+    background: Tokens.surface;
+    border-radius: Tokens.card;
+    border-width: 1px;
+    border-color: Tokens.rule;
+}
+export component Dialog inherits Panel {
+    border-radius: Tokens.modal;
+    accessible-role: region;
+}
+
+export component SecondaryButton inherits Rectangle {
+    in property <string> text;
+    in property <string> description: text;
+    in property <bool> enabled: true;
+    in property <bool> primary;
+    in property <bool> destructive;
+    in property <bool> danger-text;
+    in property <bool> selected;
+    in property <bool> quiet;
+    in property <bool> leading;
+    in property <image> icon;
+    in property <bool> has-icon;
+    in property <length> button-height: Tokens.control;
+    in property <length> padding-x: Tokens.pad;
+    in property <length> type-size: Tokens.body;
+    in property <int> weight: 600;
+    callback clicked();
+    forward-focus: keys;
+    height: button-height;
+    horizontal-stretch: 0;
+    border-radius: Tokens.radius;
+    border-width: keys.has-focus ? 2px : quiet || primary || destructive ? 0px : 1px;
+    border-color: keys.has-focus ? (primary || destructive ? Tokens.text : Tokens.focus) : selected ? Tokens.active : Tokens.edge;
+    background: !enabled ? (selected ? Tokens.selected : quiet ? transparent : Tokens.canvas)
+        : destructive ? (mouse.pressed ? Tokens.danger-down : mouse.has-hover ? Tokens.danger-hover : Tokens.danger-fill)
+        : primary ? (mouse.pressed ? Tokens.primary-down : mouse.has-hover ? Tokens.primary-hover : Tokens.primary)
+        : mouse.pressed ? Tokens.pressed : mouse.has-hover ? Tokens.hover : selected ? Tokens.selected : quiet ? transparent : Tokens.surface;
+    accessible-role: button;
+    accessible-label: description;
+    accessible-enabled: enabled;
+    accessible-action-default => { if (enabled) { clicked(); } }
+    private property <color> foreground: !enabled ? Tokens.muted : destructive || primary ? Tokens.white : danger-text ? Tokens.danger : selected ? Tokens.active : Tokens.text;
+    HorizontalLayout {
+        alignment: root.leading ? start : center;
+        padding-left: root.padding-x; padding-right: root.padding-x; spacing: root.leading ? Tokens.pad : Tokens.sm;
+        if root.has-icon: Rectangle {
+            width: Tokens.icon;
+            Image {
+                width: Tokens.icon; height: Tokens.icon; y: (parent.height - self.height) / 2;
+                source: root.icon; colorize: root.foreground; image-fit: contain;
+                accessible-role: none;
+            }
+        }
+        if root.text != "": Copy {
+            text: root.text; font-size: root.type-size; font-weight: root.selected ? 600 : root.weight;
+            color: root.foreground; overflow: clip;
+        }
+    }
+    keys := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") { root.clicked(); return accept; }
+            return reject;
+        }
+    }
+    mouse := TouchArea {
+        enabled: root.enabled; mouse-cursor: pointer;
+        clicked => { keys.focus(); root.clicked(); }
+    }
+}
+export component PrimaryButton inherits SecondaryButton { primary: true; }
+export component NavigationItem inherits SecondaryButton {
+    quiet: true; leading: true; has-icon: true; weight: 400;
+    button-height: Tokens.input;
+}
+export component IconButton inherits SecondaryButton {
+    width: Tokens.control; padding-x: 0px; has-icon: true;
+    Tooltip { text: @markdown("\{root.description}"); }
+}
+export component MenuItem inherits NavigationItem {
+    button-height: Tokens.menu;
+    padding-x: Tokens.sm;
+}
+export component DropdownMenu inherits Panel {
+    border-radius: Tokens.radius;
+    border-color: Tokens.edge;
+}
+
+export component Input inherits Rectangle {
+    in property <string> label;
+    in property <string> placeholder;
+    in property <bool> secret;
+    in property <bool> enabled: true;
+    in property <bool> invalid;
+    in property <length> field-height: Tokens.input;
+    in-out property <string> value <=> edit.text;
+    callback edited(string);
+    callback accepted();
+    forward-focus: edit;
+    height: field-height;
+    min-width: 64px;
+    horizontal-stretch: 1;
+    border-width: edit.has-focus ? 2px : 1px;
+    border-radius: Tokens.radius;
+    border-color: invalid ? Tokens.danger : edit.has-focus ? Tokens.focus : hover.has-hover ? Tokens.muted : Tokens.edge;
+    background: enabled ? Tokens.surface : Tokens.canvas;
+    hover := TouchArea { mouse-cursor: text; enabled: root.enabled; }
+    Rectangle {
+        x: Tokens.pad; width: parent.width - 2 * Tokens.pad; clip: true;
+        if edit.text == "": Copy { text: root.placeholder; color: Tokens.muted; }
+        edit := TextInput {
+            single-line: true; vertical-alignment: center;
+            font-size: Tokens.body; color: root.enabled ? Tokens.text : Tokens.muted;
+            input-type: root.secret ? InputType.password : InputType.text;
+            enabled: root.enabled; accessible-label: root.label;
+            selection-background-color: Tokens.primary; selection-foreground-color: Tokens.white;
+            edited => { root.edited(self.text); }
+            accepted => { root.accepted(); }
+        }
+    }
+}
+export component Field inherits VerticalLayout {
+    in property <string> label;
+    in property <string> hint;
+    in property <string> problem;
+    in property <string> placeholder;
+    in property <bool> secret;
+    in property <bool> enabled: true;
+    in-out property <string> value <=> input.value;
+    private property <bool> show-password;
+    callback edited(string);
+    callback accepted();
+    forward-focus: input;
+    spacing: Tokens.xs;
+    changed enabled => { if (!enabled) { show-password = false; } }
+    Copy { text: root.label; font-weight: 600; }
+    HorizontalLayout {
+        spacing: Tokens.sm;
+        input := Input {
+            label: root.label; placeholder: root.placeholder;
+            enabled: root.enabled; invalid: root.problem != "";
+            secret: root.secret && !root.show-password;
+            edited(value) => { root.edited(value); }
+            accepted => { root.accepted(); }
+        }
+        if root.secret: SecondaryButton {
+            text: root.show-password ? "Hide" : "Show";
+            description: root.show-password ? "Hide password" : "Show password";
+            button-height: Tokens.input; width: 64px; enabled: root.enabled;
+            clicked => { root.show-password = !root.show-password; }
+        }
+    }
+    if root.problem != "" || root.hint != "": Note {
+        text: root.problem != "" ? root.problem : root.hint;
+        color: root.problem != "" ? Tokens.danger : Tokens.muted;
+    }
+}
+export component PageScroll inherits ScrollView {
+    in property <int> reset-marker;
+    changed reset-marker => { self.content-y = 0px; }
+    horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+    vertical-scrollbar-policy: ScrollBarPolicy.as-needed;
+    content-width: self.visible-width;
+    min-height: 0px; min-width: 0px;
+}
+export component Fact inherits VerticalLayout {
+    in property <string> label;
+    in property <string> value;
+    spacing: Tokens.xs;
+    Copy { text: root.label; font-size: Tokens.small; color: Tokens.muted; }
+    Copy { text: root.value; wrap: char-wrap; overflow: clip; }
+}
+export component SettingsRow inherits HorizontalLayout {
+    in property <string> label;
+    height: 42px; spacing: Tokens.sm;
+    Copy { text: root.label; font-weight: 600; horizontal-stretch: 1; }
+    @children
+}
+export component StatusBadge inherits Rectangle {
+    in property <string> status;
+    private property <bool> running: status == "Running";
+    private property <bool> pending: status == "Starting" || status == "Stopping";
+    height: 22px; width: 80px;
+    border-radius: Tokens.radius;
+    background: running ? Tokens.positive-bg : pending ? Tokens.selected : Tokens.hover;
+    HorizontalLayout {
+        alignment: center; spacing: Tokens.xs;
+        if root.running: Rectangle {
+            width: 6px;
+            Rectangle { height: 6px; y: 8px; border-radius: 3px; background: Tokens.success; }
+        }
+        Copy {
+            text: root.status; font-size: Tokens.small; font-weight: 600;
+            color: root.running ? Tokens.positive : root.pending ? Tokens.active : root.status == "Error" ? Tokens.danger : Tokens.text;
+        }
+    }
+}
+export component Callout inherits Panel {
+    in property <string> text;
+    in property <string> detail;
+    in property <bool> error;
+    in property <bool> progress;
+    in property <bool> success;
+    min-height: content.min-height;
+    preferred-height: content.preferred-height;
+    vertical-stretch: 0;
+    border-color: error ? Tokens.danger : success ? Tokens.positive : Tokens.rule;
+    accessible-role: region;
+    accessible-label: text + (detail == "" ? "" : " " + detail);
+    accessible-live-region: error ? AccessibleLiveness.assertive : AccessibleLiveness.polite;
+    if root.progress: Rectangle { accessible-role: progress-indicator; accessible-label: root.text; }
+    content := VerticalLayout {
+        padding: Tokens.md; spacing: Tokens.xs;
+        Note { text: root.text; font-weight: 600; color: root.error ? Tokens.danger : root.success ? Tokens.positive : Tokens.text; }
+        if root.detail != "": Note { text: root.detail; }
+    }
+}

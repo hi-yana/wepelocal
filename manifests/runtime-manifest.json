@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "artifacts": [
+    {
+      "id": "php", "version": "8.4.29", "arch": "x86_64-windows-ts-vs17",
+      "url": "https://windows.php.net/downloads/releases/php-8.4.29-Win32-vs17-x64.zip",
+      "size": 35542961, "sha256": "d330ec78316846eb34635bd4f84f0faac78245127e07fab78448478a7ee2b1d6",
+      "provenance": "https://windows.php.net/downloads/releases/releases.json",
+      "license_id": "PHP-3.01", "archive_root": ".", "entrypoints": ["php.exe", "php8apache2_4.dll", "php8ts.dll"]
+          },
+          {
+            "id": "apache", "version": "2.4.72", "arch": "x86_64-windows-vs18",
+            "url": "https://www.apachelounge.com/download/VS18/binaries/httpd-2.4.72-261209-Win64-VS18.zip",
+            "size": 14809387, "sha256": "12940ba85884332b3cbf6c0e3b03dd74819087df6bc42032b4105b7d847c61a2",
+            "provenance": "https://www.apachelounge.com/download/",
+            "license_id": "Apache-2.0", "archive_root": "Apache24", "entrypoints": ["bin/httpd.exe"]
+    },
+    {
+      "id": "mariadb", "version": "11.4.14", "arch": "x86_64-windows",
+      "url": "https://archive.mariadb.org/mariadb-11.4.14/winx64-packages/mariadb-11.4.14-winx64.zip",
+      "size": 97165882, "sha256": "9d9b410eb7b65f6616f29d933d76ee90cf7af4ba179a2d437e0f09f5bf6650df",
+      "provenance": "https://downloads.mariadb.org/rest-api/mariadb/11.4/",
+      "license_id": "GPL-2.0-only", "archive_root": "mariadb-11.4.14-winx64", "entrypoints": ["bin/mariadbd.exe", "bin/mariadb-install-db.exe", "bin/mariadb.exe", "bin/mariadb-admin.exe", "bin/mariadb-dump.exe"]
+    },
+    {
+      "id": "wp-cli", "version": "3.0.1", "arch": "any",
+      "url": "https://github.com/wp-cli/wp-cli/releases/download/v3.0.1/wp-cli-3.0.1.phar",
+      "size": 5828830, "sha256": "9fa301a5a49818abc77f5a0c70656978487cefc53150c1abc3ac2562d733a161",
+      "provenance": "https://api.github.com/repos/wp-cli/wp-cli/releases/tags/v3.0.1",
+      "license_id": "MIT", "entrypoints": ["wp-cli-3.0.1.phar"]
+    },
+    {
+      "id": "adminer", "version": "6.3.4", "arch": "any",
+      "url": "https://github.com/vrana/adminer/releases/download/v6.3.4/adminer-6.3.4.php",
+      "size": 595805, "sha256": "97c850d110c9b3207ccdea5f83c6314f2e4faacff2607e9d9d143ac89a826b70",
+      "provenance": "https://api.github.com/repos/vrana/adminer/releases/tags/v6.3.4",
+      "license_id": "Apache-2.0 OR GPL-2.0-only", "entrypoints": ["adminer-6.3.4.php"]
+    },
+    {
+      "id": "wordpress", "version": "7.2", "arch": "any", "locale": "en_US",
+      "url": "https://downloads.wordpress.org/release/wordpress-7.2.zip",
+      "size": 44133768, "sha256": "1c2cc8b25bf47aedc0bf5efcdd3188280cadab326ef40f2f90f84940517889a7",
+      "provenance": "https://wordpress.org/download/releases/7-2/",
+      "license_id": "GPL-2.0-or-later", "archive_root": "wordpress", "entrypoints": ["index.php", "wp-includes/version.php"]
+    }
+  ]
+}

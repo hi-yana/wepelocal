@@ -1,0 +1,17 @@
+[package]
+name = "wepelocal-desktop"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "wepelocal"
+path = "src/main.rs"
+
+[target.'cfg(windows)'.dependencies]
+wepelocal-core.workspace = true
+wepelocal-supervisor = { path = "../wepelocal-supervisor" }
+zeroize = "1.9"
+slint = { version = "=1.19.1", default-features = false, features = ["backend-winit", "renderer-software", "compat-1-18"] }
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }

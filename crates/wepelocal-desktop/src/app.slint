@@ -1,0 +1,434 @@
+import { CheckBox, ListView, Palette } from "std-widgets.slint";
+import { Tokens, Copy, Heading, Section, Note, Rule, Panel, Dialog, NavigationItem, PrimaryButton, SecondaryButton, IconButton, Input, Field, Fact, SettingsRow, Callout, PageScroll } from "ui.slint";
+import { SiteRow, SiteCard } from "site-card.slint";
+import { SupportPage } from "support.slint";
+export { SiteRow }
+
+component ToolButton inherits NavigationItem { button-height: Tokens.control; }
+
+component RuntimeLine inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> version;
+    height: 26px;
+    Copy { text: root.name; horizontal-stretch: 1; }
+    Copy { text: root.version; font-size: Tokens.small; color: Tokens.muted; }
+}
+
+export component App inherits Window {
+    title: "WepeLocal";
+    icon: @image-url("../../../assets/branding/icon.svg");
+    preferred-width: 1100px; preferred-height: 650px;
+    min-width: 800px; min-height: 500px;
+    default-font-family: "Segoe UI"; default-font-size: Tokens.body;
+    background: Tokens.canvas;
+    in property <[SiteRow]> rows;
+    in property <string> summary;
+    in property <string> folder;
+    in property <string> wordpress-version;
+    in property <string> php-version;
+    in property <string> database-version;
+    in property <string> apache-version;
+    in property <string> app-version;
+    in property <bool> has-active;
+    in property <bool> has-tool;
+    in property <bool> loaded;
+    in-out property <string> confirmation;
+    in-out property <SiteRow> selected-site;
+    in-out property <bool> show-detail;
+    in-out property <int> dialog;
+    changed dialog => { workspace.focus(); }
+    private property <SiteRow> delete-target;
+    in-out property <bool> busy: true;
+    in property <string> pending-slug;
+    in property <string> pending-action;
+    in-out property <string> message: "Loading sites...";
+    in-out property <bool> error;
+    in-out property <bool> success;
+    in-out property <int> page;
+    in-out property <int> appearance;
+    private property <ColorScheme> os-theme;
+    init => { os-theme = Palette.color-scheme; }
+    changed appearance => { Palette.color-scheme = appearance == 1 ? ColorScheme.light : appearance == 2 ? ColorScheme.dark : os-theme; }
+    in-out property <string> query;
+    in-out property <string> site-title;
+    in-out property <string> slug;
+    in-out property <string> username;
+    in-out property <string> email;
+    in-out property <string> password;
+    in-out property <bool> download;
+    in-out property <int> step;
+    in property <string> title-error;
+    in property <string> slug-error;
+    in property <string> username-error;
+    in property <string> email-error;
+    in property <string> password-error;
+    in-out property <string> port-setting;
+    in property <string> preview-slug;
+    in property <string> preview-url;
+    in-out property <int> preview-port;
+    private property <bool> manual-slug;
+    private property <int> settings-tab;
+    private property <int> destination;
+    private property <bool> side-panel: self.width >= 1090px;
+    private property <bool> has-selection: show-detail && selected-site.slug != "";
+    private property <int> elapsed;
+    changed busy => { elapsed = 0; }
+    Timer { interval: 1s; running: root.busy; triggered => { root.elapsed += 1; } }
+    callback result-ready();
+    callback perform(string, string);
+    callback filter(string);
+    callback create-site();
+    callback close-app(bool);
+    callback theme(int);
+    callback delete-site(string, string);
+    callback validate-step(int) -> bool;
+    callback suggest-slug(string) -> string;
+    callback clear-validation();
+    callback preview-site();
+    callback save-http-port(string);
+
+    function clear-notice() { message = ""; error = false; success = false; }
+    function navigate(target: int) {
+        if (busy || dialog != 0 || page == target) { return; }
+        if (page == 1 && (site-title != "" || slug != "" || username != "" || email != "" || password != "")) {
+            destination = target; dialog = 3; return;
+        }
+        clear-notice();
+        if (target == 1) { step = 0; manual-slug = false; preview-port = 0; clear-validation(); }
+        page = target;
+    }
+    function leave-setup() {
+        page = destination; step = 0; dialog = 0;
+        site-title = ""; slug = ""; username = ""; email = ""; password = "";
+        download = false; manual-slug = false; preview-port = 0;
+        clear-validation(); clear-notice();
+    }
+    function dismiss-dialog() {
+        if (!busy) { dialog = 0; confirmation = ""; if (page != 1) { clear-notice(); } }
+    }
+    function check-address() {
+        if (!busy && validate-step(0)) { clear-notice(); step = 2; preview-site(); }
+    }
+    function submit-site() {
+        if (!busy && step == 2 && preview-port > 0 && validate-step(2)) { create-site(); }
+    }
+    function site-action(site: SiteRow, name: string) {
+        if (busy || dialog != 0) { return; }
+        selected-site = site; show-detail = true; clear-notice();
+        if (name == "delete" && site.status == "Stopped") {
+            delete-target = site; confirmation = ""; dialog = 1;
+        } else if (name != "select" && name != "delete") { perform(name, site.slug); }
+    }
+    pure function pending-status(site: SiteRow) -> string {
+        if (busy && pending-slug == site.slug) {
+            if (pending-action == "start") { return "Starting"; }
+            if (pending-action == "stop") { return "Stopping"; }
+        }
+        return site.status;
+    }
+
+    workspace := FocusScope {
+        focus-on-click: false; focus-on-tab-navigation: false;
+        capture-key-pressed(event) => {
+            if (event.text == Key.Escape && !root.busy) {
+                if (root.dialog != 0) { root.dismiss-dialog(); return accept; }
+                if (root.page == 1) { root.navigate(0); return accept; }
+                if (root.page == 0 && root.query != "") { root.query = ""; root.filter(""); return accept; }
+                if (root.page == 0 && root.show-detail) { root.show-detail = false; return accept; }
+            }
+            return reject;
+        }
+        HorizontalLayout {
+            x: 0px; y: 0px; width: root.width; height: root.height;
+            Rectangle {
+                width: 196px; background: Tokens.rail; accessible-role: navigation;
+                VerticalLayout {
+                    padding: Tokens.md; spacing: Tokens.xs;
+                    HorizontalLayout {
+                        height: 52px; padding-left: Tokens.pad;
+                        Text { text: "WepeLocal"; color: Tokens.text; font-size: 20px; font-weight: 700; letter-spacing: -0.3px; vertical-alignment: center; }
+                    }
+                    for entry[i] in [
+                        {label: "Sites", glyph: @image-url("sites.svg")},
+                        {label: "Add New Site", glyph: @image-url("plus.svg")},
+                        {label: "Tools", glyph: @image-url("tools.svg")},
+                        {label: "Settings", glyph: @image-url("settings.svg")}
+                    ]: NavigationItem {
+                        text: entry.label; icon: entry.glyph; selected: root.page == i;
+                        enabled: !root.busy && root.dialog == 0;
+                        clicked => { root.navigate(i); }
+                    }
+                    Rectangle { height: Tokens.sm; }
+                    Rule { }
+                    Rectangle { height: Tokens.sm; }
+                    NavigationItem {
+                        text: "Support"; icon: @image-url("heart.svg"); selected: root.page == 4;
+                        enabled: !root.busy && root.dialog == 0;
+                        clicked => { root.navigate(4); }
+                    }
+                    Rectangle { vertical-stretch: 1; }
+                    HorizontalLayout {
+                        height: Tokens.control; padding-left: Tokens.pad;
+                        Copy { text: "Version " + root.app-version; font-size: Tokens.small; color: Tokens.muted; }
+                    }
+                }
+            }
+            Rectangle { width: 1px; background: Tokens.rule; }
+            VerticalLayout {
+                padding: Tokens.inset; spacing: Tokens.lg;
+                horizontal-stretch: 1; min-width: 0px;
+                if root.dialog != 0: PageScroll {
+                    VerticalLayout {
+                        width: parent.width; alignment: center;
+                        HorizontalLayout {
+                            alignment: center;
+                            Dialog {
+                                width: Tokens.form; accessible-label: dialog-title.text;
+                                height: contents.preferred-height;
+                                contents := VerticalLayout {
+                                    padding: Tokens.inset; spacing: Tokens.lg;
+                                    dialog-title := Heading { text: root.dialog == 1 ? "Delete Site" : root.dialog == 2 ? "Close WepeLocal?" : "Discard site setup?"; }
+                                    if root.dialog == 1: VerticalLayout {
+                                        spacing: Tokens.md;
+                                        Section { text: root.delete-target.title; wrap: char-wrap; overflow: clip; }
+                                        Note { text: "WepeLocal archives the site files and permanently deletes the database and its account. The archive does not include a database backup."; }
+                                        Note { text: "Export the database if you need it, then close this site's Adminer session."; color: Tokens.warning; }
+                                        Fact { label: "Site slug"; value: root.delete-target.slug; }
+                                        Field { label: "Type the exact slug to confirm"; value <=> root.confirmation; enabled: !root.busy; }
+                                    }
+                                    if root.dialog == 2: Note { text: "Keep sites running in the background, or stop all sites before closing WepeLocal."; }
+                                    if root.dialog == 3: Note { text: "Discarding setup clears the site details and WordPress credentials you entered."; }
+                                    if root.busy || (root.dialog != 3 && root.error): Callout { text: root.message; progress: root.busy; error: root.error; }
+                                    Rule { }
+                                    HorizontalLayout {
+                                        alignment: end; spacing: Tokens.sm;
+                                        SecondaryButton { text: root.dialog == 3 ? "Keep Editing" : "Cancel"; enabled: !root.busy; clicked => { root.dismiss-dialog(); } }
+                                        if root.dialog == 1: SecondaryButton {
+                                            text: "Delete Site"; destructive: true;
+                                            enabled: !root.busy && root.confirmation == root.delete-target.slug;
+                                            clicked => { root.delete-site(root.delete-target.slug, root.confirmation); }
+                                        }
+                                        if root.dialog == 2: SecondaryButton { text: "Keep Running"; enabled: !root.busy; clicked => { root.close-app(false); } }
+                                        if root.dialog == 2: PrimaryButton { text: "Stop All and Exit"; enabled: !root.busy; clicked => { root.close-app(true); } }
+                                        if root.dialog == 3: SecondaryButton { text: "Discard Setup"; destructive: true; clicked => { root.leave-setup(); } }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if root.page == 0 && root.dialog == 0: VerticalLayout {
+                    spacing: Tokens.lg;
+                    HorizontalLayout {
+                        height: Tokens.control; spacing: Tokens.sm;
+                        Heading { text: "Sites"; }
+                        Rectangle { horizontal-stretch: 1; }
+                        Input {
+                            label: "Search sites"; placeholder: "Search by name, slug, or URL"; field-height: Tokens.control;
+                            width: root.width < 930px ? 212px : 260px; value <=> root.query;
+                            edited(value) => { root.filter(value); root.show-detail = false; }
+                        }
+                        IconButton { description: "Refresh sites"; icon: @image-url("refresh.svg"); enabled: !root.busy; clicked => { root.perform("refresh", ""); } }
+                        PrimaryButton { text: "Add New Site"; has-icon: true; icon: @image-url("plus.svg"); enabled: !root.busy; clicked => { root.navigate(1); } }
+                    }
+                    HorizontalLayout {
+                        spacing: Tokens.lg;
+                        VerticalLayout {
+                            horizontal-stretch: 1; min-width: 0px; spacing: Tokens.sm;
+                            if root.loaded && root.rows.length == 0: VerticalLayout {
+                                alignment: center; spacing: Tokens.md;
+                                HorizontalLayout { alignment: center;
+                                    Image { width: 36px; height: 36px; source: @image-url("sites.svg"); colorize: Tokens.muted; }
+                                }
+                                Section { text: root.query == "" ? "No sites yet" : "No matching sites"; horizontal-alignment: center; }
+                                Note { text: root.query == "" ? "Create your first local WordPress site." : "Try another name, slug, or URL."; horizontal-alignment: center; }
+                                HorizontalLayout { alignment: center;
+                                    if root.query == "": PrimaryButton { text: "Add New Site"; enabled: !root.busy; clicked => { root.navigate(1); } }
+                                    if root.query != "": SecondaryButton { text: "Clear Search"; clicked => { root.query = ""; root.filter(""); } }
+                                }
+                            }
+                            if root.rows.length > 0: ListView {
+                                vertical-stretch: 1; horizontal-stretch: 1;
+                                for row in root.rows: SiteCard {
+                                    site: row; status: root.pending-status(row); wide: root.width >= 870px;
+                                    enabled: !root.busy; selected: root.has-selection && row.slug == root.selected-site.slug;
+                                    action(name) => { root.site-action(row, name); }
+                                }
+                            }
+                            if !root.loaded: Rectangle { vertical-stretch: 1; }
+                            if root.loaded && !root.side-panel: Copy { text: root.summary; color: Tokens.muted; font-size: Tokens.small; }
+                        }
+                        if root.side-panel: PageScroll {
+                            width: 236px;
+                            VerticalLayout {
+                            width: 220px; alignment: start; spacing: Tokens.lg;
+                            Panel {
+                                height: quick.preferred-height;
+                                quick := VerticalLayout {
+                                    padding: Tokens.md; spacing: Tokens.xs;
+                                    Section { text: "Quick Tools"; height: 26px; }
+                                    Copy { text: root.has-selection ? root.selected-site.title : "Select a site to use these tools"; font-size: Tokens.small; color: Tokens.muted; min-width: 0px;
+                                        Tooltip { text: root.has-selection ? @markdown("\{root.selected-site.title}") : @markdown("Select a site by its name"); }
+                                    }
+                                    ToolButton { text: "Database Manager"; icon: @image-url("database.svg"); enabled: root.has-selection && !root.busy; clicked => { root.perform("adminer", root.selected-site.slug); } }
+                                    ToolButton { text: "Open Site Folder"; icon: @image-url("folder.svg"); enabled: root.has-selection && !root.busy; clicked => { root.perform("site-folder", root.selected-site.slug); } }
+                                    ToolButton { text: "Open Data Folder"; icon: @image-url("folder.svg"); enabled: !root.busy; clicked => { root.perform("folder", ""); } }
+                                }
+                            }
+                            Panel {
+                                height: runtime.preferred-height;
+                                runtime := VerticalLayout {
+                                    padding: Tokens.md; spacing: Tokens.xs;
+                                    Section { text: "System Status"; height: 26px; }
+                                    Note { text: !root.loaded ? "Site status unavailable" : root.summary; }
+                                    Rule { }
+                                    Copy { text: "Configured versions"; color: Tokens.muted; font-size: Tokens.small; }
+                                    RuntimeLine { name: "Apache"; version: root.apache-version; }
+                                    RuntimeLine { name: "PHP"; version: root.has-selection ? root.selected-site.php : root.php-version; }
+                                    RuntimeLine { name: "MariaDB"; version: root.database-version; }
+                                }
+                            }
+                            }
+                        }
+                    }
+                }
+                if root.page == 1 && root.dialog == 0: VerticalLayout {
+                    spacing: Tokens.lg;
+                    Heading { text: "Add New Site"; }
+                    PageScroll {
+                        reset-marker: root.step;
+                        VerticalLayout {
+                            width: Tokens.form; spacing: Tokens.lg; alignment: start;
+                            if root.step == 0: VerticalLayout {
+                                spacing: Tokens.lg;
+                                Field {
+                                    label: "Site Name"; hint: "WordPress uses this name as the site title."; value <=> root.site-title; problem: root.title-error;
+                                    edited(value) => { root.clear-validation(); if (!root.manual-slug) { root.slug = value == "" ? "" : root.suggest-slug(value); } }
+                                }
+                                Field {
+                                    label: "Site Slug"; hint: "Use lowercase letters, numbers, and hyphens. The next screen shows the available URL and folder.";
+                                    value <=> root.slug; problem: root.slug-error;
+                                    edited(value) => { root.manual-slug = value != ""; root.clear-validation(); }
+                                    accepted => { root.check-address(); }
+                                }
+                                Rule { }
+                                Section { text: "Environment"; }
+                                Note { text: "WordPress " + root.wordpress-version + "  /  PHP " + root.php-version + "  /  Apache " + root.apache-version + "  /  MariaDB " + root.database-version; }
+                                CheckBox { text: "Download missing packages"; checked <=> root.download; }
+                                Note { text: "Leave this unchecked to use only the local cache. WepeLocal verifies downloads before installation."; }
+                            }
+                            if root.step == 2: VerticalLayout {
+                                spacing: Tokens.lg;
+                                Section { text: root.site-title; wrap: char-wrap; overflow: clip; }
+                                if root.preview-port > 0: VerticalLayout {
+                                    spacing: Tokens.sm;
+                                    Fact { label: "Site URL"; value: root.preview-url; }
+                                    Fact { label: "Site Folder"; value: root.folder + "\\sites\\" + root.preview-slug + "\\"; }
+                                }
+                                if root.preview-port == 0 && !root.busy: HorizontalLayout {
+                                    alignment: start;
+                                    SecondaryButton { text: "Check Availability"; clicked => { root.check-address(); } }
+                                }
+                                Rule { }
+                                Field { label: "WordPress Admin Username"; value <=> root.username; problem: root.username-error; enabled: !root.busy; edited => { root.clear-validation(); } }
+                                Field { label: "WordPress Admin Password"; value <=> root.password; problem: root.password-error; hint: "Use 12 to 128 bytes without leading or trailing spaces."; secret: true; enabled: !root.busy; edited => { root.clear-validation(); } }
+                                Field { label: "Admin Email"; value <=> root.email; problem: root.email-error; enabled: !root.busy; edited => { root.clear-validation(); } accepted => { root.submit-site(); } }
+                            }
+                        }
+                    }
+                    if root.message != "": Callout { text: root.message; detail: root.busy ? root.elapsed + " s elapsed" : ""; error: root.error; progress: root.busy; }
+                    Rule { }
+                    HorizontalLayout {
+                        alignment: start; spacing: Tokens.sm; height: Tokens.control;
+                        SecondaryButton { text: "Cancel"; enabled: !root.busy; clicked => { root.navigate(0); } }
+                        if root.step == 2: SecondaryButton { text: "Back"; enabled: !root.busy; clicked => { root.clear-notice(); root.clear-validation(); root.preview-port = 0; root.step = 0; } }
+                        if root.step == 0: PrimaryButton { text: "Continue"; enabled: !root.busy; clicked => { root.check-address(); } }
+                        if root.step == 2: PrimaryButton { text: "Create Site"; enabled: !root.busy && root.preview-port > 0; clicked => { root.submit-site(); } }
+                    }
+                }
+                if root.page == 2 && root.dialog == 0: PageScroll {
+                    VerticalLayout {
+                        width: min(parent.width - Tokens.lg, 640px); alignment: start; spacing: Tokens.lg;
+                        Heading { text: "Tools"; }
+                        Section { text: "Database Manager"; }
+                        Note { text: "Install Adminer here, then choose Open Database from the site's menu. Use Copy DB Password to sign in."; }
+                        Copy { text: root.has-tool ? "Adminer session running" : "No active Adminer session"; color: root.has-tool ? Tokens.positive : Tokens.muted; }
+                        HorizontalLayout { alignment: start; spacing: Tokens.sm;
+                            SecondaryButton { text: "Install Adminer"; enabled: !root.busy; clicked => { root.perform("install-adminer", ""); } }
+                            SecondaryButton { text: "Close Adminer"; enabled: root.has-tool && !root.busy; clicked => { root.perform("close-adminer", ""); } }
+                        }
+                        Rule { }
+                        Section { text: "Local Files"; }
+                        Fact { label: "Data folder"; value: root.folder; }
+                        HorizontalLayout { alignment: start; spacing: Tokens.sm;
+                            SecondaryButton { text: "Open Data Folder"; enabled: !root.busy; clicked => { root.perform("folder", ""); } }
+                            if root.has-selection: SecondaryButton { text: "Open Site Folder"; enabled: !root.busy; clicked => { root.perform("site-folder", root.selected-site.slug); } }
+                        }
+                        Rule { }
+                        Section { text: "Local Services"; }
+                        Note { text: root.summary; }
+                        HorizontalLayout { alignment: start;
+                            SecondaryButton { text: "Stop All Sites"; enabled: root.has-active && !root.busy; clicked => { root.perform("stop-all", ""); } }
+                        }
+                    }
+                }
+                if root.page == 3 && root.dialog == 0: PageScroll {
+                    reset-marker: root.settings-tab;
+                    VerticalLayout {
+                        width: min(parent.width - Tokens.lg, 640px); alignment: start; spacing: Tokens.lg;
+                        Heading { text: "Settings"; }
+                        HorizontalLayout { alignment: start; spacing: Tokens.sm;
+                            SecondaryButton { text: "General"; selected: root.settings-tab == 0; clicked => { root.settings-tab = 0; } }
+                            SecondaryButton { text: "About"; selected: root.settings-tab == 1; clicked => { root.settings-tab = 1; } }
+                        }
+                        Rule { }
+                        if root.settings-tab == 0: VerticalLayout {
+                            spacing: Tokens.md;
+                            Section { text: "Appearance"; }
+                            SettingsRow {
+                                label: "Theme";
+                                for mode[i] in ["System", "Light", "Dark"]: SecondaryButton {
+                                    text: mode; selected: root.appearance == i; enabled: !root.busy;
+                                    clicked => { root.theme(i); }
+                                }
+                            }
+                            Rule { }
+                            SettingsRow { label: "Language"; Copy { text: "English"; color: Tokens.muted; } }
+                            Rule { }
+                            Section { text: "New Sites"; }
+                            SettingsRow {
+                                label: "HTTP Port";
+                                Input { label: "HTTP port for new sites"; placeholder: "Automatic"; value <=> root.port-setting; width: 126px; enabled: !root.busy; accepted => { root.save-http-port(root.port-setting); } }
+                                SecondaryButton { text: "Save"; enabled: !root.busy; clicked => { root.save-http-port(root.port-setting); } }
+                            }
+                            Note { text: "Leave blank to try 80, then 8080, then another available port. Existing site URLs stay the same."; }
+                            Rule { }
+                            Section { text: "Storage Location"; }
+                            Fact { label: "Data folder"; value: root.folder; }
+                            Rule { }
+                            Fact { label: "Configured versions"; value: "WordPress " + root.wordpress-version + " / PHP " + root.php-version + " / MariaDB " + root.database-version + " / Apache " + root.apache-version; }
+                        }
+                        if root.settings-tab == 1: VerticalLayout {
+                            spacing: Tokens.md;
+                            Section { text: "WepeLocal"; }
+                            Note { text: "Native WordPress development for Windows."; }
+                            SettingsRow { label: "Version"; Copy { text: root.app-version; } }
+                            Rule { }
+                            SettingsRow { label: "Project license"; Copy { text: "Not yet adopted"; } }
+                            Rule { }
+                            SettingsRow { label: "Developed by Yanavix"; SecondaryButton { text: "yanavix.com"; enabled: !root.busy; clicked => { root.perform("attribution", ""); } } }
+                        }
+                    }
+                }
+                if root.page == 4 && root.dialog == 0: SupportPage {
+                    enabled: !root.busy;
+                    open(action) => { root.perform(action, ""); }
+                }
+                if root.dialog == 0 && root.page != 1 && root.message != "": Callout {
+                    text: root.message; detail: root.busy ? root.elapsed + " s elapsed" : "";
+                    error: root.error; success: root.success; progress: root.busy;
+                }
+            }
+        }
+    }
+}

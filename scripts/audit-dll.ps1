@@ -1,0 +1,32 @@
+[CmdletBinding()]
+param([Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][string]$Runtime)
+$ErrorActionPreference = 'Stop'
+$dump = (Get-Command dumpbin.exe -CommandType Application).Source
+$images = @(Get-ChildItem -LiteralPath $Package -File -Filter '*.exe')
+$images += Get-ChildItem -LiteralPath $Runtime -Recurse -File | Where-Object Extension -In '.exe','.dll','.so'
+$php = (Get-ChildItem -LiteralPath (Join-Path $Runtime 'php') -Directory -ErrorAction Stop).FullName
+$apache = Join-Path (Get-ChildItem -LiteralPath (Join-Path $Runtime 'apache') -Directory).FullName 'bin'
+$maria = Join-Path (Get-ChildItem -LiteralPath (Join-Path $Runtime 'mariadb') -Directory).FullName 'bin'
+$missing = [Collections.Generic.HashSet[string]]::new()
+$imports = [Collections.Generic.HashSet[string]]::new()
+foreach ($image in $images) {
+    $paths = @($image.DirectoryName)
+    if ($image.FullName.StartsWith($maria.Substring(0,$maria.Length-3),[StringComparison]::OrdinalIgnoreCase)) {
+        $paths += $maria
+    } elseif ($image.DirectoryName -ne $Package) {
+        $paths += $php,$apache
+    }
+    $output = & $dump /nologo /dependents $image.FullName
+    if ($LASTEXITCODE) { throw "Cannot inspect $($image.Name)" }
+    foreach ($line in $output) {
+        if ($line -notmatch '^\s+([a-z0-9._+-]+\.(?:dll|exe|so))\s*$') { continue }
+        $dep = $Matches[1].ToLowerInvariant()
+        [void]$imports.Add($dep)
+        if ($dep -match '^(api|ext)-ms-win-') { continue }
+        if ($paths | Where-Object { [IO.File]::Exists((Join-Path $_ $dep)) }) { continue }
+        if ($dep -notmatch '^(msvcp\d|vcruntime|concrt|vcomp|vccorlib)' -and [IO.File]::Exists((Join-Path ([Environment]::SystemDirectory) $dep))) { continue }
+        [void]$missing.Add("$($image.Name): $dep")
+    }
+}
+Write-Host "Inspected $($images.Count) images and $($imports.Count) distinct imports."
+if (!$imports.Count -or $missing.Count) { throw "Unresolved PE imports: $($missing -join ', ')" }
